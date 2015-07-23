@@ -27,16 +27,24 @@ Player -> Game Messages
 Sequential Message Flow
 ------
 
-- Game -> Player[1,2]: StartRound
-- Game -> Player1: UpdatePurse
-- Game -> Player2: UpdatePurse
-- Game -> Player[1,2]: Deal
-- Game -> Player1: NextMove
-- Player1 -> Game: Bet/Fold/Call/Leave/AllIn
-- Game -> Player1: UpdatePurse
-- Game -> Player2: NextMove 
-- Player2 -> Game: Bet/Fold/Call/Leave/AllIn
-- Game -> Player2: UpdatePurse
-- Game -> Player[1,2]: NextTurn
-- ...
-
+|Game |                           |Player1  |Player2|Notes|
+|----:|:-------------------------:|:--------|:------|:----|
+| o-->| StartRound                |-->o     |       ||
+| o-->| StartRound                |---------|-->o   ||
+| o-->| UpdatePurse               |-->o     |       |Small blind|
+| o-->| UpdatePurse               |---------|-->o   |Big blind|
+| o-->| Deal                      |-->o     |       ||
+| o-->| Deal                      |---------|-->o   ||
+| o-->| NextMove                  |-->o     |       ||
+| o<--| Bet/Fold/Call/Leave/AllIn |<--o     |       ||
+| o-->| UpdatePurse               |-->o     |       ||
+| o-->| NextMove                  |---------|-->o   ||
+| o<--| Bet/Fold/Call/Leave/AllIn |<--------|---o   ||
+| o-->| UpdatePurse               |---------|-->o   ||
+| o-->| NextMove                  |-->o     |       ||
+| o<--| Bet/Fold/Call/Leave/AllIn |<--o     |       ||
+| o-->| UpdatePurse               |-->o     |       ||
+|     | ...                       |         |       |Repeat until all the players have folded.|
+| o-->| NextTurn                  |-->o     |       ||
+| o-->| NextTurn                  |---------|-->o   ||
+|     | ...                       |         |       ||
