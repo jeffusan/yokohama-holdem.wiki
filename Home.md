@@ -27,16 +27,16 @@ Player -> Game Messages
 Sequential Message Flow
 ------
 
-Game -> Player[1,2]: StartRound
-Game -> Player1: UpdatePurse
-Game -> Player2: UpdatePurse
-Game -> Player[1,2]: Deal
-Game -> Player1: NextMove
-Player1 -> Game: Bet/Fold/Call/Leave/AllIn
-Game -> Player1: UpdatePurse
-Game -> Player2: NextMove 
-Player2 -> Game: Bet/Fold/Call/Leave/AllIn
-Game -> Player2: UpdatePurse
-Game -> Player[1,2]: NextTurn
-...
+- Game -> Player[1,2]: StartRound
+- Game -> Player1: UpdatePurse
+- Game -> Player2: UpdatePurse
+- Game -> Player[1,2]: Deal
+- Game -> Player1: NextMove
+- Player1 -> Game: Bet/Fold/Call/Leave/AllIn
+- Game -> Player1: UpdatePurse
+- Game -> Player2: NextMove 
+- Player2 -> Game: Bet/Fold/Call/Leave/AllIn
+- Game -> Player2: UpdatePurse
+- Game -> Player[1,2]: NextTurn
+- ...
 
