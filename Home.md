@@ -4,8 +4,8 @@ Game -> Player Messages
 --------
 
 ### Round action messages
-- case class StartRound(num: Int, r: GameInfo)
-- case class StopRound(num: Int, r: GameInfo)
+- case class StartRound(num: Int, r: RoundInfo)
+- case class StopRound(num: Int, r: RoundInfo)
 - case class Deal(hand: (Card, Card), s: GameInfo)
 - case class NextMove(minBet: Double, maxBet: Double, s: GameInfo, timeOut: Int, msg: Option[String], retriesLeft: Int)
 - case class NextTurn(Option[Card], Option[Card], Option[Card], Option[Card], Option[Card])
@@ -14,7 +14,7 @@ Game -> Player Messages
 ### Game management messages
 - case object StartGame
 - case object EndGame
-- case class Status(s: GameInfo, lastAction: String)
+- case class Status(s: GameInfo, r: Option[RoundInfo], lastAction: String)
 
 Player -> Game Messages
 --------
@@ -30,27 +30,58 @@ Player -> Game Messages
 - case object OK
 - case object LeaveGame
 
+
 Sequential Message Flow
 ------
 
-|Game |                           |Player1  |Player2|Notes|
-|----:|:-------------------------:|:--------|:------|:----|
-| o-->| StartRound                |-->o     |       ||
-| o-->| StartRound                |---------|-->o   ||
-| o-->| UpdatePurse               |-->o     |       |Small blind|
-| o-->| UpdatePurse               |---------|-->o   |Big blind|
-| o-->| Deal                      |-->o     |       ||
-| o-->| Deal                      |---------|-->o   ||
-| o-->| NextMove                  |-->o     |       ||
-| o<--| Bet/Fold/Call/Leave/AllIn |<--o     |       ||
-| o-->| UpdatePurse               |-->o     |       ||
-| o-->| NextMove                  |---------|-->o   ||
-| o<--| Bet/Fold/Call/Leave/AllIn |<--------|---o   ||
-| o-->| UpdatePurse               |---------|-->o   ||
-| o-->| NextMove                  |-->o     |       ||
-| o<--| Bet/Fold/Call/Leave/AllIn |<--o     |       ||
-| o-->| UpdatePurse               |-->o     |       ||
-|     | ...                       |         |       |Repeat until all the players have folded.|
-| o-->| NextTurn                  |-->o     |       ||
-| o-->| NextTurn                  |---------|-->o   ||
-|     | ...                       |         |       ||
+
+### Games
+
+|                           |Game |Player1  |Player2|Notes|
+|:-------------------------:|----:|:--------|:------|:----|
+| StartGame                 | o---|-->x     |       |Players should register the ActorRef|
+| StartGame                 | o---|---------|-->x   |"|
+| *Rounds*                  |     |         |       |Repeat until only one player has money in purse, or all players have left the game|
+| EndGame                   | o---|-->x     |       |Release actor into player repository|
+| EndGame                   | o---|---------|-->x   |"|
+
+### Rounds
+
+|                           |Game |Player1  |Player2|Notes|
+|:-------------------------:|----:|:--------|:------|:----|
+| StartRound                | o---|-->x     |       ||
+| StartRound                | o---|---------|-->x   ||
+| UpdatePurse               | o---|-->x     |       |Small blind|
+| UpdatePurse               | o---|---------|-->x   |Big blind|
+| Deal                      | o---|-->x     |       ||
+| Deal                      | o---|---------|-->x   ||
+| *Betting*                 |     |         |       |Initial betting|
+| *Turns*                   |     |         |       |Continue until betting round after river|
+| Status                    | o---|-->x     |       |Contains round information (winning player/hand, other player's hands revealed, final pot size)|
+| Status                    | o---|---------|-->x   |"|
+| UpdatePurse               | o---|---?-----|---?   |Only sent to winning player|
+| EndRound                  | o---|-->x     |       ||
+| EndRound                  | o---|---------|-->x   ||
+
+### Turns
+
+|                           |Game |Player1  |Player2|Notes|
+|:-------------------------:|----:|:--------|:------|:----|
+| Status                    | o---|-->x     |       |Contains round information (players left, current pot size)|
+| Status                    | o---|---------|-->x   |"|
+| NextTurn                  | o---|-->x     |       |Community cards are updated (flop, turn, river)|
+| NextTurn                  | o---|---------|-->x   |"|
+| *Repeat betting*          |     |         |       |Repeat while two or more players are active (has not called standing bet, not folded, not all-in)|
+
+### Betting
+
+|                           |Game |Player1  |Player2|Notes|
+|:-------------------------:|----:|:--------|:------|:----|
+| NextMove                  | o---|-->x     |       ||
+| Bet/Fold/Call/AllIn       | x<--|---o     |       ||
+| *Repeat for player*       |     |         |       |Repeat while action is illegal; fold if timed-out or exhausted retries|
+| UpdatePurse               | o---|-->x     |       ||
+| NextMove                  | o---|---------|-->x   ||
+| Bet/Fold/Call/AllIn       | x<--|---------|---o   ||
+| *Repeat for player*       |     |         |       |Repeat while action is illegal; fold if timed-out or exhausted retries|
+| UpdatePurse               | o---|---------|-->x   ||
